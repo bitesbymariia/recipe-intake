@@ -1,0 +1,1464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Recipe Intake (iPhone fix)</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* VOICE calm intake form · IDEA recipe card · PICTURE the form itself · COLOUR purple on lilac · TYPE Fraunces + Inter · LAYOUT one column */
+  :root{
+    --bg:#F8F5FC; --surface:#FFFFFF; --surface-2:#F0E7FA; --surface-3:#E4D6F5;
+    --ink:#241B33; --ink-muted:#6B5E80; --border:#DDCCF0;
+    --accent:#5B2A9E; --accent-ink:#FFFFFF; --accent-soft:#E0D4F7;
+    --gold:#AD7A22; --danger:#A8392B; --danger-soft:#F6E4DF;
+    --font-display:'Fraunces',Georgia,serif;
+    --font-body:'Inter',system-ui,-apple-system,sans-serif;
+    color-scheme:light;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#1C1526; --surface:#251C33; --surface-2:#2E2140; --surface-3:#3A2A52;
+      --ink:#EDE6F7; --ink-muted:#AA9CC4; --border:#3D2E54;
+      --accent:#B497E8; --accent-ink:#1C1526; --accent-soft:#342650;
+      --gold:#D7A94C; --danger:#E08A79; --danger-soft:#3A241F; color-scheme:dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#1C1526; --surface:#251C33; --surface-2:#2E2140; --surface-3:#3A2A52;
+    --ink:#EDE6F7; --ink-muted:#AA9CC4; --border:#3D2E54;
+    --accent:#B497E8; --accent-ink:#1C1526; --accent-soft:#342650;
+    --gold:#D7A94C; --danger:#E08A79; --danger-soft:#3A241F; color-scheme:dark;
+  }
+  *{box-sizing:border-box;}
+  body{background:var(--bg); color:var(--ink); font-family:var(--font-body); margin:0; font-size:15px;}
+  h1,h2,h3{font-family:var(--font-display); margin:0; text-wrap:balance;}
+  p{margin:0;}
+  button{font-family:var(--font-body);}
+  .page{padding-bottom:calc(3rem + env(safe-area-inset-bottom,0px));}
+  .hero{background:linear-gradient(180deg,var(--accent-soft),var(--bg)); padding-top:calc(env(safe-area-inset-top,0px) + 2rem); padding-bottom:1.5rem;}
+  .hero-inner,main,.finishSection{max-width:720px; margin:0 auto; padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px));}
+  .hero h1{font-size:1.8rem; font-weight:600;}
+  .lede{margin-top:.6rem; color:var(--ink-muted); font-size:.98rem; line-height:1.55;}
+  .badge{display:inline-block; margin-top:.7rem; font-size:.78rem; font-weight:600; color:var(--accent); background:var(--surface); border:1px solid var(--border); border-radius:99px; padding:.25rem .7rem;}
+  main{padding-top:1.5rem; display:flex; flex-direction:column; gap:1.25rem;}
+  .card{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:1.4rem; min-width:0;}
+  .card h2{font-size:1.2rem; font-weight:600; margin-bottom:.2rem;}
+  .card h3{font-size:1rem; font-weight:600; margin:1.4rem 0 .5rem;}
+  .sectionNote{color:var(--ink-muted); font-size:.85rem; line-height:1.5; margin-bottom:1rem;}
+  .field{margin-bottom:1rem; min-width:0;}
+  .field label,.mediaField>label{display:block; font-size:.85rem; font-weight:600; margin-bottom:.35rem;}
+  .req{color:var(--gold); margin-left:.15rem;}
+  .hint{display:block; font-size:.8rem; color:var(--ink-muted); margin-top:.35rem; line-height:1.45;}
+  .hintText{color:var(--ink-muted); font-size:.8rem; line-height:1.45;}
+  .warnText{color:var(--danger); font-size:.8rem; line-height:1.45;}
+  .row2{display:flex; gap:.8rem; flex-wrap:wrap;}
+  .row2 > .field{flex:1 1 200px; min-width:0;}
+  input[type=text], select, textarea{
+    width:100%; background:var(--surface-2); border:1px solid var(--border); border-radius:8px;
+    padding:.65rem .7rem; font-family:var(--font-body); font-size:16px; color:var(--ink);
+  }
+  input::placeholder, textarea::placeholder{color:var(--ink-muted); opacity:.8;}
+  textarea{resize:vertical; min-height:4.5rem; line-height:1.5;}
+  input:focus, select:focus, textarea:focus{outline:2px solid var(--accent); outline-offset:1px;}
+  .mediaRow{display:flex; gap:1rem; flex-wrap:wrap;}
+  .mediaField{flex:1 1 220px; min-width:0;}
+  .uploadBox{border:1.5px dashed var(--border); border-radius:10px; background:var(--surface-2); padding:.9rem; text-align:center;}
+  .uploadBox input[type=file]{width:100%; font-size:.85rem; color:var(--ink-muted);}
+  .coverPreviewWrap{display:flex; gap:.8rem; align-items:flex-start; margin-top:.7rem;}
+  .coverPreview{width:5.5rem; aspect-ratio:9/16; border-radius:8px; overflow:hidden; background:var(--surface-3); flex-shrink:0; border:1px solid var(--border);}
+  .coverPreview img{width:100%; height:100%; object-fit:cover; display:block;}
+  .coverMeta,.videoMeta{font-size:.8rem; color:var(--ink-muted); line-height:1.5; min-width:0; word-break:break-word;}
+  .videoPreview{margin-top:.7rem;}
+  .videoPreview video{width:100%; max-height:11rem; border-radius:8px; background:#000;}
+  .removeMediaBtn{background:none; border:none; color:var(--danger); font-size:.8rem; font-weight:600; cursor:pointer; padding:.4rem 0; text-decoration:underline;}
+  .extraMediaList{margin-top:.6rem; display:flex; flex-direction:column; gap:.4rem;}
+  .extraMediaItem{display:flex; align-items:center; justify-content:space-between; gap:.6rem; border:1px solid var(--border); border-radius:8px; padding:.5rem .7rem; background:var(--surface-2); font-size:.8rem; color:var(--ink-muted); word-break:break-word;}
+  .extraMediaItem button{background:none; border:none; color:var(--danger); font-size:.8rem; font-weight:600; cursor:pointer; padding:.3rem 0; text-decoration:underline; flex-shrink:0;}
+  .ingRow{border:1px solid var(--border); border-radius:8px; padding:.7rem; margin-bottom:.6rem; background:var(--surface-2);}
+  .ingRow .nameCell{margin-bottom:.55rem;}
+  .ingSubRow{display:grid; grid-template-columns:5.2rem minmax(6rem,9rem) auto; gap:.5rem; align-items:center;}
+  .ingRow input, .ingRow select{background:var(--surface); min-width:0;}
+  .ingRow.rowError .qty-input, .ingRow.rowError .unit-select{border-color:var(--danger); background:var(--danger-soft);}
+  .iconBtn{background:transparent; border:1px solid var(--border); color:var(--danger); border-radius:7px; width:2.6rem; height:2.6rem; cursor:pointer; font-size:1rem; display:flex; align-items:center; justify-content:center;}
+  .linkBtn{background:none; border:none; color:var(--accent); font-weight:600; font-size:.9rem; cursor:pointer; padding:.5rem 0;}
+  .btn-primary, .btn-ghost{border-radius:9px; padding:.7rem 1.15rem; font-weight:600; font-size:.92rem; cursor:pointer; border:1px solid transparent; min-height:44px;}
+  .btn-primary{background:var(--accent); color:var(--accent-ink);}
+  .btn-primary:disabled{opacity:.55; cursor:not-allowed;}
+  .btn-ghost{background:transparent; border-color:var(--border); color:var(--ink);}
+  .btn-save{background:#1F7A4D; color:#fff;}
+  .formActions{display:flex; gap:.7rem; justify-content:flex-end; margin-top:1.3rem; flex-wrap:wrap;}
+  .formActions .hintInline{flex-basis:100%; text-align:right; font-size:.8rem; color:var(--ink-muted);}
+  .formMsg{margin-top:.9rem; padding:.65rem .8rem; border-radius:8px; font-size:.88rem; line-height:1.5;}
+  .formMsg.err{background:var(--danger-soft); color:var(--danger);}
+  .formMsg.ok{background:var(--accent-soft); color:var(--accent);}
+  .savedItem{border:1px solid var(--border); border-radius:10px; padding:.9rem 1rem; margin-bottom:.7rem; display:flex; gap:.8rem; justify-content:space-between; align-items:flex-start; flex-wrap:wrap;}
+  .savedItem h4{font-size:.98rem; font-weight:600; margin:0;}
+  .savedItem .meta{color:var(--ink-muted); font-size:.8rem; margin-top:.3rem;}
+  .savedItem .actions{display:flex; gap:.5rem; flex-wrap:wrap;}
+  .savedActions{display:flex; gap:.6rem; flex-wrap:wrap; margin-top:.6rem;}
+  .finishSection{padding-top:2rem; padding-bottom:1rem; text-align:center;}
+  .finishSection .btn-primary{padding:.85rem 2rem; font-size:1rem;}
+  .finishBtns{display:flex; flex-direction:column; align-items:center; gap:.6rem;}
+  .exportMsg{margin:.9rem auto 0; font-size:.88rem; line-height:1.5; font-weight:600; color:var(--accent);}
+  .exportMsg.err{color:var(--danger);}
+  .partList{margin-top:1rem; text-align:left;}
+  .partRow{display:flex; justify-content:space-between; align-items:center; gap:.6rem; border:1px solid var(--border); border-radius:10px; padding:.6rem .8rem; margin-bottom:.5rem; background:var(--surface); flex-wrap:wrap;}
+  .partRow span{font-size:.88rem; font-weight:600; min-width:0; word-break:break-word;}
+  .fallbackWrap{margin-top:1rem; padding-top:1rem; border-top:1px dashed var(--border);}
+  .fallbackWrap textarea{min-height:10rem; font-family:ui-monospace,Menlo,monospace; font-size:.8rem;}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="hero">
+    <div class="hero-inner">
+      <h1>Recipe intake</h1>
+      <p class="lede">Add the write-up, a cover photo and a video for each recipe. Quantities and times come from dropdowns, so nothing goes in without an amount. Save as many recipes as you like, then build one zip with a Word document and the media for each recipe.</p>
+      <span class="badge">Unofficial copy · download fixed for iPhone</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="card" id="backupCard">
+      <h2>Your progress</h2>
+      <p class="sectionNote">Everything you type, every photo and video, and every saved recipe is kept on this device automatically, so you can close the page and carry on later. To move to another device or keep a copy, save a backup file and load it back here.</p>
+      <div class="savedActions" style="margin-top:0;">
+        <label class="btn-ghost" for="importInput" style="display:inline-flex;align-items:center;">Load from file</label>
+        <input type="file" id="importInput" accept=".zip,.json,.txt,application/zip,application/json,text/plain" hidden>
+        <button type="button" class="btn-ghost" id="backupBtn">Make backup file</button>
+        <button type="button" class="btn-primary btn-save" id="backupSaveBtn" hidden>Save backup</button>
+      </div>
+      <p class="hintText" id="backupMsg" style="margin-top:.6rem;">Accepts a backup .zip from this form, or a .json file with your recipes.</p>
+    </section>
+
+    <section class="card">
+      <h2>Your details</h2>
+      <p class="sectionNote">Just once: every recipe you add below will carry these details.</p>
+      <div class="row2">
+        <div class="field">
+          <label for="f-name">Name<span class="req">*</span></label>
+          <input type="text" id="f-name" placeholder="The name you registered with">
+        </div>
+        <div class="field">
+          <label for="f-handle">Handle name (optional)</label>
+          <input type="text" id="f-handle" placeholder="Your handle name">
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="formCard">
+      <h2 id="formHeading">New recipe</h2>
+      <p class="sectionNote">Fields marked <span class="req">*</span> are required.</p>
+
+      <div class="field">
+        <label for="f-title">Recipe title<span class="req">*</span></label>
+        <input type="text" id="f-title" placeholder="e.g. Honey Garlic Wings">
+      </div>
+
+      <div class="mediaRow">
+        <div class="mediaField">
+          <label for="f-cover">Cover image</label>
+          <div class="uploadBox"><input type="file" id="f-cover" accept="image/*"></div>
+          <div class="coverPreviewWrap" id="coverPreviewWrap" hidden>
+            <div class="coverPreview"><img id="coverPreviewImg" alt=""></div>
+            <div class="coverMeta">
+              <div id="coverFileName"></div>
+              <div id="coverRatioNote"></div>
+              <button type="button" class="removeMediaBtn" id="removeCoverBtn">Remove image</button>
+            </div>
+          </div>
+        </div>
+        <div class="mediaField">
+          <label for="f-video">Video</label>
+          <div class="uploadBox"><input type="file" id="f-video" accept="video/*"></div>
+          <div class="videoPreview" id="videoPreviewWrap" hidden>
+            <video id="videoPreviewEl" controls muted playsinline preload="metadata"></video>
+            <div class="videoMeta" id="videoFileName"></div>
+            <button type="button" class="removeMediaBtn" id="removeVideoBtn">Remove video</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field" style="margin-top:1rem;">
+        <label for="f-extra">Additional photos or videos (optional)</label>
+        <div class="uploadBox"><input type="file" id="f-extra" accept="image/*,video/*" multiple></div>
+        <span class="hint">You can select several files at once in the picker.</span>
+        <div id="extraMediaList" class="extraMediaList"></div>
+      </div>
+
+      <div class="field" style="margin-top:1rem;">
+        <label for="f-description">Description</label>
+        <textarea id="f-description" placeholder="A sentence or two about the dish. Leave blank and one will be written for you."></textarea>
+        <span class="hint">If the real prep or cook time is longer than 4 hours, mention it here, since the dropdowns stop at 4 hr.</span>
+      </div>
+
+      <div class="row2">
+        <div class="field">
+          <label for="f-prep">Prep time<span class="req">*</span></label>
+          <select id="f-prep"><option value="">Select…</option></select>
+        </div>
+        <div class="field">
+          <label for="f-cook">Cook time<span class="req">*</span></label>
+          <select id="f-cook"><option value="">Select…</option></select>
+        </div>
+        <div class="field">
+          <label for="f-servings">Servings</label>
+          <input type="text" id="f-servings" inputmode="numeric" placeholder="e.g. 4">
+        </div>
+      </div>
+
+      <h3>Ingredients</h3>
+      <div class="field">
+        <label for="f-bulkIngredients">Paste ingredients (optional)</label>
+        <textarea id="f-bulkIngredients" placeholder="One ingredient per line, e.g.&#10;2 tbsp olive oil&#10;1 onion, finely chopped&#10;200g chicken thighs"></textarea>
+        <span class="hint">Each line is split into quantity, unit and ingredient. Missing ones are highlighted in red.</span>
+        <button type="button" class="linkBtn" id="parseIngredientsBtn">+ Add these to the ingredient list</button>
+      </div>
+      <div id="ingredientsWrap"></div>
+      <button type="button" class="linkBtn" id="addIngredientBtn">+ Add ingredient</button>
+
+      <h3>Method</h3>
+      <div class="field">
+        <label for="f-methodText">Method<span class="req">*</span></label>
+        <textarea id="f-methodText" placeholder="Write the method in your own words. It's split into numbered steps when you save."></textarea>
+      </div>
+
+      <div class="formActions">
+        <button type="button" class="btn-ghost" id="clearBtn">Clear form</button>
+        <button type="button" class="btn-primary" id="saveBtn">Save recipe</button>
+        <span class="hintInline">Tap <strong>Save recipe</strong> before adding another or building the zip. Unsaved recipes aren't included.</span>
+      </div>
+      <p class="formMsg" id="formMsg" hidden></p>
+    </section>
+
+    <section class="card" id="savedCard">
+      <h2>Saved recipes</h2>
+      <div id="savedList" style="margin-top:.7rem;"></div>
+      <p class="hintText" id="savedEmpty">Nothing saved yet.</p>
+      <div class="savedActions">
+        <button type="button" class="btn-primary" id="addAnotherBtn">+ Add another recipe</button>
+      </div>
+      <div class="fallbackWrap" id="fallbackWrap" hidden>
+        <p class="sectionNote">Couldn't save a file here. Copy the text below and send it instead (photos and videos will need to be sent separately):</p>
+        <button type="button" class="btn-ghost" id="copyFallbackBtn" style="margin-bottom:.6rem;">Copy text</button>
+        <textarea id="fallbackText" readonly></textarea>
+      </div>
+    </section>
+  </main>
+
+  <div class="finishSection">
+    <div class="finishBtns">
+      <button type="button" class="btn-primary" id="finishBtn">1. Build zip file</button>
+      <button type="button" class="btn-primary btn-save" id="saveZipBtn" hidden>2. Save zip file</button>
+    </div>
+    <p class="hintText" style="margin-top:.7rem;">On iPhone this is two taps: first build, then save (iPhone only allows saving straight from a tap). With videos, building can take a minute; keep this page open.</p>
+    <p class="exportMsg" id="exportMsg" hidden></p>
+    <div class="partList" id="partList" hidden>
+      <p class="hintText" style="margin-bottom:.6rem;">Big videos can be too much for a phone to pack into one file. Save each recipe as its own zip instead:</p>
+      <div id="partRows"></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/docx@8.6.0/build/index.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  var UNITS = ["grams","ounces","liters","milliliters","tablespoon","teaspoon","cup","piece","slice","pinch"];
+  var TIMES = ["5 min","10 min","15 min","20 min","30 min","45 min","1 hr","1.5 hr","2 hr","3 hr","4 hr"];
+
+  function emptyItem(){ return { qty:"", unit:"", name:"" }; }
+
+  var items = [emptyItem()];
+  var currentSteps = [];
+  var currentTags = "";
+  var savedRecipes = [];
+  var editingIndex = null;
+  var showRowErrors = false;
+
+  // Capabilities are resolved once at load, so the save call can run directly inside a tap.
+  var sampleNs = null, downloadsNs = null, downloadsChecked = false;
+  // window.claude can be injected after this script runs, so wait for it instead of checking once.
+  // Inside Claude the page runs in a frame; opened directly in Safari it doesn't, and then it uses the iOS share sheet.
+  var inClaude = (function(){ try { return window.self !== window.top; } catch(e){ return true; } })();
+  function waitForClaude(ms){
+    if (!inClaude && !(window.claude && window.claude.use)) return Promise.resolve(false);
+    return new Promise(function(resolve){
+      var start = Date.now();
+      (function tick(){
+        if (window.claude && typeof window.claude.use === "function") return resolve(true);
+        if (Date.now() - start > ms) return resolve(false);
+        setTimeout(tick, 150);
+      })();
+    });
+  }
+  function useCap(name){
+    return waitForClaude(15000).then(function(ok){
+      if (!ok) return null;
+      try { return Promise.resolve(window.claude.use(name)).catch(function(){ return null; }); }
+      catch(e){ return null; }
+    });
+  }
+  var samplePromise = useCap("sample").then(function(ns){ sampleNs = ns; return ns; });
+  function loadDownloads(){
+    return useCap("downloads").then(function(ns){ if (ns) downloadsNs = ns; downloadsChecked = true; return ns; });
+  }
+  loadDownloads();
+
+  var UNIT_ALIASES = {
+    "g":"grams","gram":"grams","grams":"grams","gr":"grams",
+    "oz":"ounces","ounce":"ounces","ounces":"ounces",
+    "l":"liters","liter":"liters","liters":"liters","litre":"liters","litres":"liters",
+    "ml":"milliliters","milliliter":"milliliters","milliliters":"milliliters","millilitre":"milliliters","millilitres":"milliliters",
+    "tbsp":"tablespoon","tbsps":"tablespoon","tbs":"tablespoon","tablespoon":"tablespoon","tablespoons":"tablespoon",
+    "tsp":"teaspoon","tsps":"teaspoon","teaspoon":"teaspoon","teaspoons":"teaspoon",
+    "cup":"cup","cups":"cup",
+    "piece":"piece","pieces":"piece","pc":"piece","pcs":"piece",
+    "slice":"slice","slices":"slice",
+    "pinch":"pinch","pinches":"pinch"
+  };
+
+  function parseIngredientLine(line){
+    line = line.trim();
+    if (!line) return null;
+    var m = line.match(/^([0-9]+\/[0-9]+|[0-9]+(?:\.[0-9]+)?)\s*([a-zA-Z]+)?\s*(.*)$/);
+    var qty = "", unit = "", name = line;
+    if (m && m[1]){
+      var rawQty = m[1];
+      var rawUnit = (m[2] || "").toLowerCase().replace(/[.,]+$/,"");
+      var rest = m[3] || "";
+      if (rawQty.indexOf("/") !== -1){
+        var parts = rawQty.split("/");
+        var val = parseFloat(parts[0]) / parseFloat(parts[1]);
+        qty = isFinite(val) ? String(Math.round(val * 100) / 100) : "";
+      } else {
+        qty = rawQty;
+      }
+      if (qty.length > 4) qty = qty.slice(0,4);
+      if (rawUnit && UNIT_ALIASES[rawUnit]){
+        unit = UNIT_ALIASES[rawUnit];
+        name = rest.trim();
+      } else {
+        name = ((m[2] || "") + " " + rest).trim();
+      }
+    }
+    name = name.replace(/^[,\-–]\s*/, "").replace(/\s+([,.;:])/g, "$1").trim();
+    return { qty: qty, unit: unit, name: name || line };
+  }
+
+  function parseMethodLine(line){
+    return line.replace(/^\s*(step\s*[0-9]+\s*[:.)-]?|[0-9]+\s*[.):-]|[-•●])\s*/i, "").trim();
+  }
+
+  function cleanParsedIngredient(it){
+    var qty = String(it && it.qty != null ? it.qty : "").trim();
+    if (qty.length > 4) qty = qty.slice(0,4);
+    var unit = String(it && it.unit != null ? it.unit : "").trim().toLowerCase();
+    if (UNITS.indexOf(unit) === -1) unit = "";
+    var name = String(it && it.name != null ? it.name : "").trim();
+    return { qty: qty, unit: unit, name: name };
+  }
+
+  function withTimeout(p, ms){
+    return Promise.race([p, new Promise(function(res){ setTimeout(function(){ res(null); }, ms); })]);
+  }
+
+  function askJson(prompt){
+    return withTimeout(samplePromise.then(function(s){
+      if (!s || typeof s.json !== "function") return null;
+      return s.json(prompt, { modelTier: "quick" }).catch(function(){ return null; });
+    }).catch(function(){ return null; }), 45000);
+  }
+  function askText(prompt){
+    return withTimeout(samplePromise.then(function(s){
+      if (!s) return null;
+      return s(prompt, { modelTier: "quick" }).then(function(r){ return r && r.text ? r.text : null; }).catch(function(){ return null; });
+    }).catch(function(){ return null; }), 45000);
+  }
+
+  function parseIngredientsWithAI(rawText){
+    var prompt = "Parse this pasted list of recipe ingredients into a JSON array of objects, one per ingredient "
+      + "line, each shaped exactly as {\"qty\": string, \"unit\": string, \"name\": string}.\n\n"
+      + "Rules:\n"
+      + "- \"unit\" must be exactly one of these words: " + UNITS.join(", ") + ".\n"
+      + "- \"qty\" is a plain number written as a string, at most 4 characters, e.g. \"100\", \"0.5\", \"2.5\", \"12\".\n"
+      + "- If a line gives a range such as \"5-6\", use the higher number as qty.\n"
+      + "- If a line names a vague countable item with no stated unit (e.g. \"a lemon\", \"an onion\"), use unit \"piece\" and qty \"1\" unless a count is given.\n"
+      + "- If a line says \"a pinch\" or another vague small amount, use unit \"pinch\" and a sensible small qty.\n"
+      + "- \"name\" is the ingredient name only, in clean natural English, with the quantity and unit text removed.\n"
+      + "- Keep the same order as the input, one object per non-empty line.\n"
+      + "- Reply with only the JSON array, nothing else.\n\n"
+      + "Ingredient lines:\n" + rawText;
+    return askJson(prompt).then(function(result){
+      if (!Array.isArray(result)) return null;
+      var out = result.map(cleanParsedIngredient).filter(function(it){ return it.name; });
+      return out.length ? out : null;
+    });
+  }
+
+  // No regex lookbehind here: older iPhone Safari can't parse it and the whole page would stop working.
+  function fallbackSplitSteps(text){
+    var lines = text.split(/\n+/).map(function(l){ return parseMethodLine(l.trim()); }).filter(Boolean);
+    if (lines.length > 1) return lines;
+    var flat = text.replace(/\s+/g, " ").trim();
+    var sentences = [], buf = "";
+    for (var i = 0; i < flat.length; i++){
+      var ch = flat.charAt(i);
+      buf += ch;
+      if ((ch === "." || ch === "!" || ch === "?") && flat.charAt(i+1) === " " && /[A-Z0-9]/.test(flat.charAt(i+2))){
+        sentences.push(buf.trim()); buf = ""; i++;
+      }
+    }
+    if (buf.trim()) sentences.push(buf.trim());
+    return sentences.length ? sentences : (flat ? [flat] : []);
+  }
+
+  function parseStepsWithAI(rawText){
+    var prompt = "Split this recipe method into clear numbered steps, as a JSON array of strings, one step per "
+      + "array item, kept in the order they should be done. Keep each step a complete instruction in the cook's "
+      + "own words where possible. Do not add instructions or ingredients that are not mentioned, and do not "
+      + "merge two actions that belong in a different order into one step. Reply with only the JSON array of "
+      + "strings, nothing else.\n\nMethod:\n" + rawText;
+    return askJson(prompt).then(function(result){
+      if (!Array.isArray(result)) return null;
+      var out = result.map(function(x){ return String(x || "").trim(); }).filter(Boolean);
+      return out.length ? out : null;
+    });
+  }
+
+  function resolveSteps(rawText){
+    rawText = (rawText || "").trim();
+    if (!rawText) return Promise.resolve([]);
+    return parseStepsWithAI(rawText).then(function(aiSteps){
+      return (aiSteps && aiSteps.length) ? aiSteps : fallbackSplitSteps(rawText);
+    });
+  }
+
+  var currentCoverFile = null, currentVideoFile = null, currentCoverUrl = null, currentVideoUrl = null;
+  var currentExtraFiles = [];
+
+  var el = {};
+  ["f-title","f-name","f-handle","f-description","f-prep","f-cook","f-servings","f-cover","f-video",
+   "f-bulkIngredients","parseIngredientsBtn","f-methodText",
+   "ingredientsWrap","addIngredientBtn","clearBtn","saveBtn","formMsg",
+   "formHeading","savedCard","savedList","savedEmpty",
+   "fallbackWrap","fallbackText","copyFallbackBtn","addAnotherBtn","finishBtn","saveZipBtn",
+   "coverPreviewWrap","coverPreviewImg","coverFileName","coverRatioNote","removeCoverBtn",
+   "videoPreviewWrap","videoPreviewEl","videoFileName","removeVideoBtn","formCard","exportMsg",
+   "f-extra","extraMediaList","partList","partRows",
+   "importInput","backupBtn","backupSaveBtn","backupMsg"
+  ].forEach(function(id){ el[id.replace(/^f-/,"f_")] = document.getElementById(id); });
+
+  function fillSelect(sel, options){
+    options.forEach(function(t){
+      var o = document.createElement("option"); o.value = t; o.textContent = t; sel.appendChild(o);
+    });
+  }
+  fillSelect(el.f_prep, TIMES); fillSelect(el.f_cook, TIMES);
+
+  function humanSize(bytes){
+    if (!bytes) return "0 B";
+    var units = ["B","KB","MB","GB"]; var i = 0; var n = bytes;
+    while (n >= 1024 && i < units.length-1){ n /= 1024; i++; }
+    return (i === 0 ? n : n.toFixed(1)) + " " + units[i];
+  }
+
+  function smoothScroll(node){
+    try { node.scrollIntoView({behavior:"smooth", block:"start"}); } catch(e){ node.scrollIntoView(); }
+  }
+
+  // ---------- media ----------
+
+  function clearCoverPreview(){
+    if (currentCoverUrl){ URL.revokeObjectURL(currentCoverUrl); currentCoverUrl = null; }
+    currentCoverFile = null;
+    el.coverPreviewWrap.hidden = true;
+    el.f_cover.value = "";
+    markMedia();
+  }
+  function clearVideoPreview(){
+    if (currentVideoUrl){ URL.revokeObjectURL(currentVideoUrl); currentVideoUrl = null; }
+    currentVideoFile = null;
+    el.videoPreviewEl.removeAttribute("src");
+    el.videoPreviewWrap.hidden = true;
+    el.f_video.value = "";
+    markMedia();
+  }
+
+  function showCoverPreview(file, note, noteClass){
+    currentCoverFile = file;
+    if (currentCoverUrl) URL.revokeObjectURL(currentCoverUrl);
+    currentCoverUrl = URL.createObjectURL(file);
+    el.coverPreviewImg.src = currentCoverUrl;
+    el.coverFileName.textContent = file.name + " · " + humanSize(file.size);
+    el.coverRatioNote.textContent = note || "Cropped to 9:16 and saved as JPEG.";
+    el.coverRatioNote.className = noteClass || "hintText";
+    el.coverPreviewWrap.hidden = false;
+    markMedia();
+  }
+
+  function makeFile(blob, name, type){
+    try { return new File([blob], name, { type: type }); }
+    catch(e){ blob.name = name; return blob; }
+  }
+
+  function cropImageTo9x16(file){
+    return new Promise(function(resolve, reject){
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function(){
+        URL.revokeObjectURL(url);
+        var w = img.naturalWidth, h = img.naturalHeight;
+        if (!w || !h){ reject(new Error("no dimensions")); return; }
+        var targetRatio = 9/16, cropW, cropH, sx, sy;
+        if (w / h > targetRatio){ cropH = h; cropW = Math.round(h * targetRatio); sx = Math.round((w - cropW) / 2); sy = 0; }
+        else { cropW = w; cropH = Math.round(w / targetRatio); sx = 0; sy = Math.round((h - cropH) / 2); }
+        // iPhone canvases have a pixel limit; scale big photos down so the crop doesn't fail.
+        var scale = Math.min(1, 2160 / cropH);
+        var outW = Math.round(cropW * scale), outH = Math.round(cropH * scale);
+        var canvas = document.createElement("canvas");
+        canvas.width = outW; canvas.height = outH;
+        var ctx = canvas.getContext("2d");
+        ctx.drawImage(img, sx, sy, cropW, cropH, 0, 0, outW, outH);
+        canvas.toBlob(function(blob){
+          if (!blob){ reject(new Error("toBlob failed")); return; }
+          resolve(makeFile(blob, "cover.jpg", "image/jpeg"));
+        }, "image/jpeg", 0.9);
+      };
+      img.onerror = function(){ URL.revokeObjectURL(url); reject(new Error("image load failed")); };
+      img.src = url;
+    });
+  }
+
+  function showVideoPreview(file){
+    currentVideoFile = file;
+    if (currentVideoUrl) URL.revokeObjectURL(currentVideoUrl);
+    currentVideoUrl = URL.createObjectURL(file);
+    el.videoPreviewEl.src = currentVideoUrl;
+    el.videoFileName.textContent = file.name + " · " + humanSize(file.size);
+    el.videoPreviewWrap.hidden = false;
+    markMedia();
+  }
+
+  function renderExtraMediaList(){
+    el.extraMediaList.innerHTML = "";
+    currentExtraFiles.forEach(function(file, i){
+      var row = document.createElement("div");
+      row.className = "extraMediaItem";
+      var label = document.createElement("span");
+      label.textContent = file.name + " · " + humanSize(file.size);
+      var rm = document.createElement("button");
+      rm.type = "button"; rm.textContent = "Remove";
+      rm.addEventListener("click", function(){ currentExtraFiles.splice(i, 1); renderExtraMediaList(); });
+      row.appendChild(label); row.appendChild(rm);
+      el.extraMediaList.appendChild(row);
+    });
+    markMedia();
+  }
+  function clearExtraMedia(){ currentExtraFiles = []; el.f_extra.value = ""; renderExtraMediaList(); }
+
+  el.f_extra.addEventListener("change", function(){
+    currentExtraFiles = currentExtraFiles.concat(Array.prototype.slice.call(el.f_extra.files || []));
+    el.f_extra.value = "";
+    renderExtraMediaList();
+  });
+  el.f_cover.addEventListener("change", function(){
+    if (!(el.f_cover.files && el.f_cover.files[0])) return;
+    var original = el.f_cover.files[0];
+    el.coverPreviewWrap.hidden = false;
+    el.coverFileName.textContent = "Processing…";
+    el.coverRatioNote.textContent = "";
+    cropImageTo9x16(original).then(function(cropped){ showCoverPreview(cropped); })
+      .catch(function(){ showCoverPreview(original, "Couldn't auto-crop this image, so the original was used as uploaded.", "warnText"); });
+  });
+  el.f_video.addEventListener("change", function(){
+    if (el.f_video.files && el.f_video.files[0]) showVideoPreview(el.f_video.files[0]);
+  });
+  el.removeCoverBtn.addEventListener("click", clearCoverPreview);
+  el.removeVideoBtn.addEventListener("click", clearVideoPreview);
+
+  // ---------- ingredients ----------
+
+  function syncItemsFromDom(){
+    var rows = el.ingredientsWrap.querySelectorAll(".ingRow");
+    for (var ii = 0; ii < rows.length; ii++){
+      var iEl = rows[ii];
+      items[ii] = {
+        qty: iEl.querySelector(".qty-input").value,
+        unit: iEl.querySelector(".unit-select").value,
+        name: iEl.querySelector(".name-input").value
+      };
+    }
+  }
+
+  function renderIngredients(){
+    el.ingredientsWrap.innerHTML = "";
+    items.forEach(function(it, ii){
+      var row = document.createElement("div");
+      row.className = "ingRow";
+      if (showRowErrors && it.name.trim() && (!it.unit || it.qty === "")) row.className += " rowError";
+
+      var nameCell = document.createElement("div"); nameCell.className = "nameCell";
+      var name = document.createElement("input");
+      name.type = "text"; name.className = "name-input"; name.placeholder = "Ingredient"; name.value = it.name;
+      nameCell.appendChild(name); row.appendChild(nameCell);
+
+      var subRow = document.createElement("div"); subRow.className = "ingSubRow";
+      var qty = document.createElement("input");
+      qty.type = "text"; qty.inputMode = "decimal"; qty.maxLength = 4;
+      qty.className = "qty-input"; qty.placeholder = "Qty"; qty.value = it.qty;
+      qty.addEventListener("input", function(){
+        var cleaned = qty.value.replace(/[^0-9.]/g, "");
+        var firstDot = cleaned.indexOf(".");
+        if (firstDot !== -1) cleaned = cleaned.slice(0, firstDot + 1) + cleaned.slice(firstDot + 1).replace(/\./g, "");
+        if (cleaned.length > 4) cleaned = cleaned.slice(0, 4);
+        qty.value = cleaned;
+      });
+      subRow.appendChild(qty);
+
+      var unit = document.createElement("select");
+      unit.className = "unit-select";
+      var optBlank = document.createElement("option"); optBlank.value = ""; optBlank.textContent = "Unit…";
+      unit.appendChild(optBlank);
+      UNITS.forEach(function(u){
+        var o = document.createElement("option"); o.value = u; o.textContent = u;
+        if (u === it.unit) o.selected = true;
+        unit.appendChild(o);
+      });
+      subRow.appendChild(unit);
+
+      var rmBtn = document.createElement("button");
+      rmBtn.type = "button"; rmBtn.className = "iconBtn"; rmBtn.title = "Remove ingredient"; rmBtn.textContent = "✕";
+      rmBtn.addEventListener("click", function(){
+        syncItemsFromDom();
+        items.splice(ii,1);
+        if (items.length === 0) items.push(emptyItem());
+        renderIngredients();
+      });
+      subRow.appendChild(rmBtn);
+
+      row.appendChild(subRow);
+      el.ingredientsWrap.appendChild(row);
+    });
+  }
+  renderIngredients();
+
+  el.addIngredientBtn.addEventListener("click", function(){ syncItemsFromDom(); items.push(emptyItem()); renderIngredients(); });
+
+  el.parseIngredientsBtn.addEventListener("click", function(){
+    var rawText = el.f_bulkIngredients.value;
+    var lines = rawText.split(/\n+/).map(function(l){ return l.trim(); }).filter(Boolean);
+    if (!lines.length) return;
+    syncItemsFromDom();
+    function applyParsedList(list){
+      list.forEach(function(parsed){
+        var last = items[items.length - 1];
+        if (last && !last.name && !last.qty && !last.unit) items[items.length - 1] = parsed;
+        else items.push(parsed);
+      });
+      el.f_bulkIngredients.value = "";
+      showRowErrors = true;
+      renderIngredients();
+    }
+    var originalLabel = el.parseIngredientsBtn.textContent;
+    el.parseIngredientsBtn.disabled = true;
+    el.parseIngredientsBtn.textContent = "Reading…";
+    parseIngredientsWithAI(rawText).then(function(list){
+      el.parseIngredientsBtn.disabled = false;
+      el.parseIngredientsBtn.textContent = originalLabel;
+      applyParsedList(list && list.length ? list : lines.map(parseIngredientLine).filter(Boolean));
+    });
+  });
+
+  // ---------- form lifecycle ----------
+
+  function showFormMsg(text, kind){ el.formMsg.hidden = false; el.formMsg.textContent = text; el.formMsg.className = "formMsg " + kind; }
+  function hideFormMsg(){ el.formMsg.hidden = true; }
+
+  function validate(){
+    syncItemsFromDom();
+    var errs = [];
+    if (!el.f_title.value.trim()) errs.push("Give the recipe a title.");
+    if (!el.f_name.value.trim()) errs.push("Enter your name.");
+    if (!el.f_prep.value) errs.push("Pick a prep time.");
+    if (!el.f_cook.value) errs.push("Pick a cook time.");
+    var named = items.filter(function(it){ return it.name.trim(); });
+    var incomplete = named.filter(function(it){ return !it.unit || it.qty === ""; });
+    if (named.length === 0) errs.push("Add at least one ingredient.");
+    else if (incomplete.length) errs.push("Every ingredient needs a quantity and a unit. " + incomplete.length + (incomplete.length === 1 ? " ingredient is" : " ingredients are") + " missing one (marked in red).");
+    if (!el.f_methodText.value.trim()) errs.push("Add the method.");
+    return errs;
+  }
+
+  function clearForm(){
+    el.f_title.value = ""; el.f_description.value = ""; el.f_prep.value = ""; el.f_cook.value = ""; el.f_servings.value = "";
+    items = [emptyItem()]; currentSteps = []; currentTags = "";
+    el.f_methodText.value = "";
+    renderIngredients();
+    clearCoverPreview(); clearVideoPreview(); clearExtraMedia();
+    editingIndex = null; showRowErrors = false;
+    el.formHeading.textContent = "New recipe";
+    hideFormMsg();
+    markMedia();
+  }
+
+  el.clearBtn.addEventListener("click", clearForm);
+  el.addAnotherBtn.addEventListener("click", function(){ clearForm(); smoothScroll(el.formCard); });
+
+  function buildRecipeFromForm(){
+    return {
+      title: el.f_title.value.trim(),
+      name: el.f_name.value.trim(),
+      handle: el.f_handle.value.trim(),
+      email: "",
+      description: el.f_description.value.trim(),
+      tags: currentTags,
+      prepTime: el.f_prep.value,
+      cookTime: el.f_cook.value,
+      servings: el.f_servings.value.trim(),
+      coverImageFile: currentCoverFile,
+      videoFile: currentVideoFile,
+      extraFiles: currentExtraFiles.slice(),
+      ingredients: items.filter(function(it){ return it.name.trim(); }).map(function(it){
+        var qty = (String(it.unit).toLowerCase() === "pinch") ? "1-2" : it.qty;
+        return { qty: qty, unit: it.unit, name: it.name.trim() };
+      }),
+      steps: currentSteps.slice()
+    };
+  }
+
+  function renderSaved(){
+    resetExport();
+    persistRecipes();
+    el.savedList.innerHTML = "";
+    el.savedEmpty.hidden = savedRecipes.length > 0;
+    savedRecipes.forEach(function(r, i){
+      var item = document.createElement("div");
+      item.className = "savedItem";
+      var mediaBits = [r.coverImageFile ? "cover ✓" : "no cover", r.videoFile ? "video ✓" : "no video"];
+      if (r.extraFiles && r.extraFiles.length) mediaBits.push(r.extraFiles.length + " extra file" + (r.extraFiles.length === 1 ? "" : "s"));
+      var info = document.createElement("div");
+      var h4 = document.createElement("h4"); h4.textContent = r.title;
+      var meta = document.createElement("div"); meta.className = "meta";
+      meta.textContent = r.name + " · " + r.ingredients.length + " ingredients · " + r.steps.length + " steps · " + mediaBits.join(", ");
+      info.appendChild(h4); info.appendChild(meta);
+      item.appendChild(info);
+      var actions = document.createElement("div"); actions.className = "actions";
+      var editBtn = document.createElement("button");
+      editBtn.type = "button"; editBtn.className = "btn-ghost"; editBtn.textContent = "Edit";
+      editBtn.addEventListener("click", function(){ loadIntoForm(i); });
+      var rmBtn = document.createElement("button");
+      rmBtn.type = "button"; rmBtn.className = "btn-ghost"; rmBtn.textContent = "Remove";
+      var confirming = false;
+      rmBtn.addEventListener("click", function(){
+        if (!confirming){
+          confirming = true; rmBtn.textContent = "Tap again to remove";
+          setTimeout(function(){ confirming = false; rmBtn.textContent = "Remove"; }, 2800);
+          return;
+        }
+        savedRecipes.splice(i,1);
+        renderSaved();
+      });
+      actions.appendChild(editBtn); actions.appendChild(rmBtn);
+      item.appendChild(actions);
+      el.savedList.appendChild(item);
+    });
+  }
+
+  function loadIntoForm(i){
+    var r = savedRecipes[i];
+    el.f_title.value = r.title; el.f_name.value = r.name; el.f_handle.value = r.handle || "";
+    el.f_description.value = r.description; el.f_prep.value = r.prepTime; el.f_cook.value = r.cookTime;
+    el.f_servings.value = r.servings;
+    currentTags = r.tags || "";
+    items = r.ingredients.length ? r.ingredients.map(function(it){ return {qty:it.qty, unit:it.unit, name:it.name}; }).concat([emptyItem()]) : [emptyItem()];
+    currentSteps = (r.steps || []).slice();
+    el.f_methodText.value = currentSteps.join("\n\n");
+    renderIngredients();
+    if (r.coverImageFile) showCoverPreview(r.coverImageFile); else clearCoverPreview();
+    if (r.videoFile) showVideoPreview(r.videoFile); else clearVideoPreview();
+    currentExtraFiles = (r.extraFiles || []).slice();
+    el.f_extra.value = "";
+    renderExtraMediaList();
+    editingIndex = i;
+    el.formHeading.textContent = "Editing: " + r.title;
+    hideFormMsg();
+    smoothScroll(el.formCard);
+  }
+
+  function templateDescription(draft){
+    var names = draft.ingredients.slice(0,3).map(function(it){ return it.name; }).filter(Boolean);
+    var listText = names.length > 1 ? names.slice(0,-1).join(", ") + " and " + names[names.length-1] : (names[0] || "simple, everyday ingredients");
+    return "A homemade " + draft.title.toLowerCase() + ", made with " + listText + ".";
+  }
+
+  function cleanGeneratedText(text){
+    text = (text || "").trim();
+    text = text.replace(/^["“']+|["”']+$/g, "").replace(/^description:\s*/i, "");
+    return text.trim();
+  }
+
+  function generateDescription(draft){
+    var ingredientLines = draft.ingredients.map(function(it){ return (it.qty + " " + it.unit + " " + it.name).trim(); }).join("; ");
+    var prompt = "Write a short, appetising 1-2 sentence description of this dish for a recipe card, in British English. "
+      + "Mention a key flavour or technique. No title, no headers, no quotation marks. Just the description text itself.\n\n"
+      + "Recipe title: " + draft.title + "\nIngredients: " + ingredientLines + "\nMethod: " + draft.steps.join(" ");
+    return askText(prompt).then(function(t){ return t ? cleanGeneratedText(t) : null; });
+  }
+
+  function currentDraft(){
+    return {
+      title: el.f_title.value.trim(),
+      ingredients: items.filter(function(it){ return it.name.trim(); }).map(function(it){ return { qty: it.qty, unit: it.unit, name: it.name.trim() }; }),
+      steps: currentSteps.slice()
+    };
+  }
+
+  var DIFFICULTY_OPTS = ["Easy","Medium","Advanced"];
+  var COOKING_METHOD_OPTS = ["Air Fryer","Roasting","Steaming","Frying","Grilling","Baking","Slow-cooker","Boiling","Poaching","Stovetop","No-cook","BBQ"];
+  var CUISINE_OPTS = ["Other","Mexican","Jamaican","British","African","Korean","Japanese","French","Middle Eastern","Mediterranean","Thai","Chinese","Indian","Italian","Asian","American","Greek","Spanish","Turkish","Latin American","Carribean"];
+  var MEAL_TYPE_OPTS = ["Alcoholic cocktails","Drinks / Smoothies","Dessert","Snack","Dinner","Lunch","Brunch","Breakfast","Starter","Appetizer","Sauce","Dips","Accompaniment","Side Dish","Soup","Salad","Main","Meal Prep","Quick & Easy","One-Pan","One-Pot","Comfort Food"];
+  var DIETARY_OPTS = ["High Protein","Low-Calorie","Low-Carb","Keto","Dairy-Free","Gluten-Free","Pescatarian","Vegan","Vegetarian","Plant-based","Egg-Free","Nut-Free"];
+  var ALLERGY_OPTS = ["Legumes (beans, lentils, chickpeas)","Soy","Shellfish","Fish","Nuts","Gluten","Eggs","Dairy","Alcohol"];
+  var ALL_TAG_OPTS = DIFFICULTY_OPTS.concat(COOKING_METHOD_OPTS, DIETARY_OPTS, CUISINE_OPTS, MEAL_TYPE_OPTS, ALLERGY_OPTS);
+
+  function canonicalizeTag(t){
+    var lower = String(t || "").trim().toLowerCase();
+    if (!lower) return null;
+    for (var i = 0; i < ALL_TAG_OPTS.length; i++) if (ALL_TAG_OPTS[i].toLowerCase() === lower) return ALL_TAG_OPTS[i];
+    return null;
+  }
+
+  function orderTags(list){
+    var ordered = [], seen = {};
+    function addFrom(opts, multi){
+      var found = [];
+      opts.forEach(function(o){ if (list.indexOf(o) > -1 && !seen[o]){ found.push(o); seen[o] = true; } });
+      if (!multi) found = found.slice(0, 1);
+      ordered = ordered.concat(found);
+    }
+    addFrom(DIFFICULTY_OPTS, false); addFrom(COOKING_METHOD_OPTS, false); addFrom(DIETARY_OPTS, true);
+    addFrom(CUISINE_OPTS, false); addFrom(MEAL_TYPE_OPTS, false); addFrom(ALLERGY_OPTS, true);
+    return ordered.join(", ");
+  }
+
+  function generateTags(draft){
+    var ingredientLines = draft.ingredients.map(function(it){ return (it.qty + " " + it.unit + " " + it.name).trim(); }).join("; ");
+    var prompt = "Choose tags for this recipe card, picking only from the categories below. Copy the spelling and "
+      + "capitalisation exactly as given, do not invent or reword any tag.\n"
+      + "Difficulty Level: " + DIFFICULTY_OPTS.join(", ") + ".\n"
+      + "Cooking method: " + COOKING_METHOD_OPTS.join(", ") + ".\n"
+      + "Dietary preference: " + DIETARY_OPTS.join(", ") + ".\n"
+      + "Cuisine: " + CUISINE_OPTS.join(", ") + ".\n"
+      + "Meal type: " + MEAL_TYPE_OPTS.join(", ") + ".\n"
+      + "Allergy, only add one of these when an ingredient clearly contains it: " + ALLERGY_OPTS.join(", ") + ".\n"
+      + "Always include exactly one tag from Difficulty Level, one from Cooking method, one from Cuisine and one "
+      + "from Meal type. Only add a Dietary preference tag when it genuinely applies to every ingredient, and "
+      + "only add an Allergy tag when the ingredients clearly contain it. If unsure of the cuisine, use \"Other\".\n"
+      + "Reply with only a JSON array of the chosen tag strings, nothing else.\n\n"
+      + "Recipe title: " + draft.title + "\nIngredients: " + ingredientLines + "\nMethod: " + draft.steps.join(" ");
+    return askJson(prompt).then(function(result){
+      if (!Array.isArray(result)) return "";
+      return orderTags(result.map(canonicalizeTag).filter(Boolean));
+    });
+  }
+
+  function finishSaveRecipe(){
+    var recipe = buildRecipeFromForm();
+    if (editingIndex !== null) savedRecipes[editingIndex] = recipe; else savedRecipes.push(recipe);
+    renderSaved();
+    clearForm();
+    showFormMsg("Saved. Add another recipe, or scroll down to build the zip.", "ok");
+  }
+
+  el.saveBtn.addEventListener("click", function(){
+    var errs = validate();
+    if (errs.length){ showRowErrors = true; renderIngredients(); showFormMsg(errs.join(" "), "err"); return; }
+    showRowErrors = false;
+    el.saveBtn.disabled = true;
+    var originalLabel = el.saveBtn.textContent;
+    el.saveBtn.textContent = "Splitting method into steps…";
+    resolveSteps(el.f_methodText.value).then(function(stepsArr){
+      currentSteps = stepsArr;
+      var draft = currentDraft();
+      var needsDescription = !el.f_description.value.trim();
+      el.saveBtn.textContent = needsDescription ? "Writing a description and tags…" : "Adding tags…";
+      return Promise.all([needsDescription ? generateDescription(draft) : Promise.resolve(null), generateTags(draft)]).then(function(results){
+        if (needsDescription) el.f_description.value = results[0] || templateDescription(draft);
+        currentTags = results[1] || "";
+      });
+    }).catch(function(){}).then(function(){
+      el.saveBtn.disabled = false;
+      el.saveBtn.textContent = originalLabel;
+      finishSaveRecipe();
+    });
+  });
+
+  // ---------- text / docx / zip ----------
+
+  function buildTextForRecipe(r){
+    var lines = [r.title, "", "Author: " + r.name + (r.handle ? " (" + r.handle + ")" : ""), "", "Description:", r.description || "", "",
+      "Prep Time: " + r.prepTime + "    Cook Time: " + r.cookTime + "    Servings: " + (r.servings || ""),
+      "Tags: " + (r.tags || "(add before publishing)"), "", "Ingredients:"];
+    r.ingredients.forEach(function(it){ lines.push((it.qty + " " + it.unit + " " + it.name).trim()); });
+    lines.push("", "Method:");
+    r.steps.forEach(function(s, i){ lines.push("Step " + (i+1) + ":"); lines.push(s); });
+    lines.push("", "Cover image: " + (r.coverImageFile ? r.coverImageFile.name : "(none attached)"));
+    lines.push("Video: " + (r.videoFile ? r.videoFile.name : "(none attached)"));
+    if (r.extraFiles && r.extraFiles.length) lines.push("Additional files: " + r.extraFiles.map(function(f){ return f.name; }).join(", "));
+    return lines.join("\n");
+  }
+  function buildTextForAll(){ return savedRecipes.map(buildTextForRecipe).join("\n\n========================================\n\n"); }
+
+  function sanitizeSegment(s){ return (s || "").replace(/[\\/:*?"<>|]/g, "").replace(/\s+/g," ").trim().slice(0,80); }
+
+  function extFromFile(file){
+    var name = file.name || "";
+    var dot = name.lastIndexOf(".");
+    if (dot > -1 && dot < name.length - 1) return name.slice(dot).toLowerCase();
+    var type = file.type || "";
+    if (type.indexOf("image/") === 0) return "." + (type.split("/")[1] || "jpg").replace("jpeg","jpg");
+    if (type === "video/quicktime") return ".mov";
+    if (type.indexOf("video/") === 0) return "." + (type.split("/")[1] || "mp4");
+    return "";
+  }
+
+  function buildDocxForRecipe(r){
+    var D = window.docx;
+    var FONT = "Playfair Display";
+    function run(text, opts){ return new D.TextRun(Object.assign({ text: text, font: FONT, size: 21, color: "0C1014" }, opts || {})); }
+    function lineBreak(){ return new D.TextRun({ break: 1 }); }
+    function para(runs){ return new D.Paragraph({ children: runs }); }
+    function bulletPara(text){ return new D.Paragraph({ children: [run("●  " + text)], indent: { left: 720, hanging: 360 } }); }
+    var out = [];
+    out.push(para([run(r.title, {bold:true})]));
+    out.push(para([])); out.push(para([]));
+    out.push(para([run("Author Email: ", {bold:true}), run(r.email)]));
+    out.push(para([]));
+    out.push(para([run("Description", {bold:true})]));
+    out.push(para([run(r.description || "")]));
+    out.push(para([]));
+    out.push(para([
+      run("Prep Time: ", {bold:true}), run(r.prepTime || ""), lineBreak(),
+      run("Cook Time: ", {bold:true}), run(r.cookTime || ""), lineBreak(),
+      run("Servings: ", {bold:true}), run(r.servings || "")
+    ]));
+    out.push(r.tags ? para([run("Tags:", {bold:true}), lineBreak(), run(r.tags)])
+                    : para([run("Tags:", {bold:true}), lineBreak(), run("(add before publishing)", {italics:true})]));
+    out.push(para([]));
+    out.push(para([run("Ingredients:", {bold:true})]));
+    out.push(para([]));
+    r.ingredients.forEach(function(it){ out.push(para([run((it.qty + " " + it.unit + " " + it.name).trim())])); });
+    out.push(para([]));
+    out.push(para([run("Method:", {bold:true})]));
+    r.steps.forEach(function(s, i){
+      out.push(para([run("Step " + (i+1) + ":", {bold:true})]));
+      out.push(bulletPara(s));
+      if (i !== r.steps.length - 1) out.push(para([]));
+    });
+    return out;
+  }
+
+  function makeDoc(children){
+    var D = window.docx;
+    var base = { run: { font: "Playfair Display", size: 21, color: "0C1014" }, paragraph: { spacing: { before: 0, after: 0, line: 240, lineRule: "auto" } } };
+    return new D.Document({
+      styles: { default: { document: base }, paragraphStyles: [{ id: "Normal", name: "Normal", quickFormat: true, run: base.run, paragraph: base.paragraph }] },
+      sections: [{ properties: { page: { size: { width: 12240, height: 15840 }, margin: { top: 1440, right: 1800, bottom: 1440, left: 1800 } } }, children: children }]
+    });
+  }
+
+  // Folder numbering is worked out over all recipes, so a single-recipe zip keeps the same path it would have in the full zip.
+  function recipePaths(){
+    var usedPaths = {}, counters = {};
+    return savedRecipes.map(function(r){
+      var nameFolder = sanitizeSegment(r.name) || "Unknown Contributor";
+      var handleFolder = sanitizeSegment(r.handle);
+      var rawTitle = sanitizeSegment(r.title) || "Untitled Recipe";
+      var key = nameFolder + "|" + handleFolder;
+      counters[key] = (counters[key] || 0) + 1;
+      var titleFolder = counters[key] + ". " + rawTitle;
+      var base = (handleFolder ? handleFolder + "/" + nameFolder : nameFolder) + "/" + titleFolder;
+      var finalPath = base, n = 2;
+      while (usedPaths[finalPath]){ finalPath = base + " (" + n + ")"; n++; }
+      usedPaths[finalPath] = true;
+      return { path: finalPath, titleFolder: titleFolder };
+    });
+  }
+
+  function buildZip(indexes, onProgress){
+    if (!window.JSZip || !window.docx) return Promise.reject(new Error("libs"));
+    var zip = new window.JSZip();
+    var paths = recipePaths();
+    var jobs = [];
+    indexes.forEach(function(i){
+      var r = savedRecipes[i], p = paths[i];
+      var folder = zip.folder(p.path);
+      jobs.push(window.docx.Packer.toBlob(makeDoc(buildDocxForRecipe(r))).then(function(blob){
+        folder.file(p.titleFolder + ".docx", blob);
+      }));
+      // STORE (no compression): photos and videos are already compressed, and it keeps memory low on phones.
+      var opt = { binary: true, compression: "STORE" };
+      if (r.coverImageFile) folder.file("cover" + extFromFile(r.coverImageFile), r.coverImageFile, opt);
+      if (r.videoFile) folder.file("video" + extFromFile(r.videoFile), r.videoFile, opt);
+      (r.extraFiles || []).forEach(function(file, idx){ folder.file("extra-" + (idx + 1) + extFromFile(file), file, opt); });
+    });
+    return Promise.all(jobs).then(function(){
+      return zip.generateAsync({ type: "blob", compression: "STORE", mimeType: "application/zip" }, onProgress);
+    });
+  }
+
+  function zipFilename(indexes){
+    var names = {};
+    indexes.forEach(function(i){ names[sanitizeSegment(savedRecipes[i].name) || "Unknown Contributor"] = true; });
+    var keys = Object.keys(names);
+    var base = keys.length === 1 ? "Sauce.it - " + keys[0] : "Sauce.it Recipes";
+    if (indexes.length === 1 && savedRecipes.length > 1) base += " - " + (sanitizeSegment(savedRecipes[indexes[0]].title) || "Recipe");
+    return base + ".zip";
+  }
+
+  // ---------- export: build, then save on a separate tap ----------
+
+  var built = null;           // { blob, filename } for the full zip
+  var partBuilt = {};         // index -> { blob, filename }
+
+  function showExportMsg(text, isErr){
+    el.exportMsg.textContent = text;
+    el.exportMsg.className = "exportMsg" + (isErr ? " err" : "");
+    el.exportMsg.hidden = false;
+  }
+
+  function resetExport(){
+    built = null; partBuilt = {};
+    el.finishBtn.disabled = false;
+    el.finishBtn.textContent = "1. Build zip file";
+    el.saveZipBtn.hidden = true;
+    el.exportMsg.hidden = true;
+    el.partList.hidden = true;
+    el.partRows.innerHTML = "";
+  }
+
+  function showFallback(){
+    el.fallbackWrap.hidden = false;
+    el.fallbackText.value = buildTextForAll();
+  }
+  el.copyFallbackBtn.addEventListener("click", function(){
+    el.fallbackText.focus(); el.fallbackText.select();
+    try { el.fallbackText.setSelectionRange(0, el.fallbackText.value.length); } catch(e){}
+    var done = function(){ el.copyFallbackBtn.textContent = "Copied"; setTimeout(function(){ el.copyFallbackBtn.textContent = "Copy text"; }, 2000); };
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(el.fallbackText.value).then(done).catch(function(){ try { document.execCommand("copy"); done(); } catch(e){} });
+    } else { try { document.execCommand("copy"); done(); } catch(e){} }
+  });
+
+  function explainSaveError(err){
+    var code = err && err.code;
+    if (code === "declined") return { text: "Saving was cancelled. Tap Save again when ready.", retry: true };
+    if (code === "rate_limited") return { text: "A save prompt is already open or was just shown. Wait a few seconds and tap Save again.", retry: true };
+    if (code === "too_large") return { text: "This file is too big to save here. Save each recipe separately below.", retry: false, parts: true };
+    if (code === "host_unavailable") return { text: "This app can't save files. Open the link in Safari (or on a computer) and try again.", retry: false };
+    return { text: "Couldn't save the file here" + (code ? " (" + code + ")" : "") + ". Try opening the link in Safari, or save each recipe separately below.", retry: true, parts: true };
+  }
+
+  // Outside Claude: iOS share sheet ("Save to Files"), or a normal download on other browsers.
+  function nativeSave(item){
+    var file = makeFile(item.blob, item.filename, "application/zip");
+    try {
+      if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })){
+        return navigator.share({ files: [file] }).then(function(){ return "shared"; }, function(err){
+          if (err && err.name === "AbortError") throw err;
+          return anchorDownload(item);
+        });
+      }
+    } catch(e){}
+    return anchorDownload(item);
+  }
+  function anchorDownload(item){
+    try {
+      var url = URL.createObjectURL(item.blob);
+      var a = document.createElement("a");
+      a.href = url; a.download = item.filename; a.rel = "noopener";
+      document.body.appendChild(a); a.click(); a.parentNode.removeChild(a);
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 120000);
+      return Promise.resolve("downloaded");
+    } catch(e){ return Promise.reject(e); }
+  }
+
+  // Called directly from the tap, with the zip already built, so iPhone treats it as a user action.
+  function saveBlob(item, btn, labelReady, doneMsg, msgFn){
+    var say = msgFn || showExportMsg;
+    var okText = doneMsg || ("Saved \"" + item.filename + "\". Please send this file back the same way you received the link.");
+    if (!inClaude){
+      btn.disabled = true;
+      nativeSave(item).then(function(how){
+        btn.disabled = false; btn.textContent = labelReady;
+        say(how === "shared" ? okText + " (If you chose \"Save to Files\", it's in the Files app.)" : okText, false);
+      }).catch(function(err){
+        btn.disabled = false; btn.textContent = labelReady;
+        if (err && err.name === "AbortError"){ say("Cancelled. Tap Save again when ready.", true); return; }
+        say("Couldn't save the file (" + ((err && err.name) || "error") + ").", true);
+      });
+      return;
+    }
+    if (!downloadsNs){
+      // Try once more, then save straight away (the zip is already built, so this is quick).
+      btn.disabled = true;
+      say("Connecting…", false);
+      loadDownloads().then(function(ns){
+        btn.disabled = false;
+        if (ns){ saveBlob(item, btn, labelReady, doneMsg, msgFn); return; }
+        say("Claude doesn't allow saving files from this page on this device. Open the Safari version of this form instead (your recipes can be carried over with a backup file), or copy the text below.", true);
+        showFallback();
+      });
+      return;
+    }
+    btn.disabled = true;
+    var p;
+    try { p = downloadsNs.save({ filename: item.filename, data: item.blob }); }
+    catch(e){ p = Promise.reject(e); }
+    Promise.resolve(p).then(function(res){
+      btn.disabled = false;
+      btn.textContent = labelReady;
+      say(res && res.status === "delivered" ? "Sent." : okText, false);
+    }).catch(function(err){
+      btn.disabled = false;
+      btn.textContent = labelReady;
+      var info = explainSaveError(err);
+      say(info.text, true);
+      if (msgFn) return;
+      if (info.parts && savedRecipes.length > 1) showParts();
+      if (!info.retry && !info.parts) showFallback();
+    });
+  }
+
+  el.finishBtn.addEventListener("click", function(){
+    if (savedRecipes.length === 0){ showExportMsg("Save at least one recipe first.", true); return; }
+    var all = savedRecipes.map(function(_, i){ return i; });
+    el.finishBtn.disabled = true;
+    el.finishBtn.textContent = "Building… 0%";
+    el.saveZipBtn.hidden = true;
+    el.exportMsg.hidden = true;
+    buildZip(all, function(meta){
+      el.finishBtn.textContent = "Building… " + Math.max(0, Math.min(100, Math.round(meta.percent || 0))) + "%";
+    }).then(function(blob){
+      built = { blob: blob, filename: zipFilename(all) };
+      el.finishBtn.disabled = false;
+      el.finishBtn.textContent = "Rebuild zip file";
+      el.saveZipBtn.textContent = "2. Save zip file (" + humanSize(blob.size) + ")";
+      el.saveZipBtn.hidden = false;
+      showExportMsg("Zip ready. Now tap the green Save button.", false);
+    }).catch(function(){
+      el.finishBtn.disabled = false;
+      el.finishBtn.textContent = "1. Build zip file";
+      showExportMsg("The phone ran out of memory building one big zip (usually because of large videos). Save each recipe separately below.", true);
+      if (savedRecipes.length > 1) showParts(); else showFallback();
+    });
+  });
+
+  el.saveZipBtn.addEventListener("click", function(){
+    if (!built) return;
+    saveBlob(built, el.saveZipBtn, el.saveZipBtn.textContent);
+  });
+
+  function showParts(){
+    el.partList.hidden = false;
+    el.partRows.innerHTML = "";
+    savedRecipes.forEach(function(r, i){
+      var row = document.createElement("div"); row.className = "partRow";
+      var label = document.createElement("span"); label.textContent = (i + 1) + ". " + r.title;
+      var btn = document.createElement("button"); btn.type = "button"; btn.className = "btn-ghost"; btn.textContent = "Build";
+      btn.addEventListener("click", function(){
+        if (partBuilt[i]){ saveBlob(partBuilt[i], btn, "Save again"); return; }
+        btn.disabled = true; btn.textContent = "Building…";
+        buildZip([i], function(meta){ btn.textContent = "Building… " + Math.round(meta.percent || 0) + "%"; }).then(function(blob){
+          partBuilt[i] = { blob: blob, filename: zipFilename([i]) };
+          btn.disabled = false;
+          btn.className = "btn-primary btn-save";
+          btn.textContent = "Save (" + humanSize(blob.size) + ")";
+        }).catch(function(){
+          btn.disabled = false; btn.textContent = "Build";
+          showExportMsg("Couldn't build \"" + r.title + "\" on this phone. Try a shorter video, or use a computer.", true);
+        });
+      });
+      row.appendChild(label); row.appendChild(btn);
+      el.partRows.appendChild(row);
+    });
+  }
+
+  // ---------- autosave on this device (IndexedDB keeps photos and videos too) ----------
+
+  var ready = false, mediaDirty = false, draftTimer = null, dbPromise = null;
+  function idb(){
+    if (dbPromise) return dbPromise;
+    dbPromise = new Promise(function(res){
+      try {
+        var r = indexedDB.open("recipe-intake", 1);
+        r.onupgradeneeded = function(){ r.result.createObjectStore("kv"); };
+        r.onsuccess = function(){ res(r.result); };
+        r.onerror = function(){ res(null); };
+        r.onblocked = function(){ res(null); };
+      } catch(e){ res(null); }
+    });
+    return dbPromise;
+  }
+  function kvSet(k, v){
+    return idb().then(function(db){
+      if (!db) return false;
+      return new Promise(function(res){
+        try {
+          var tx = db.transaction("kv", "readwrite");
+          tx.objectStore("kv").put(v, k);
+          tx.oncomplete = function(){ res(true); };
+          tx.onerror = tx.onabort = function(){ res(false); };
+        } catch(e){ res(false); }
+      });
+    });
+  }
+  function kvGet(k){
+    return idb().then(function(db){
+      if (!db) return null;
+      return new Promise(function(res){
+        try {
+          var rq = db.transaction("kv", "readonly").objectStore("kv").get(k);
+          rq.onsuccess = function(){ res(rq.result == null ? null : rq.result); };
+          rq.onerror = function(){ res(null); };
+        } catch(e){ res(null); }
+      });
+    });
+  }
+
+  function persistRecipes(){ if (ready) kvSet("recipes", savedRecipes.slice()); }
+  function persistDetails(){ if (ready) kvSet("details", { name: el.f_name.value, handle: el.f_handle.value }); }
+  function draftText(){
+    syncItemsFromDom();
+    return {
+      title: el.f_title.value, description: el.f_description.value, prep: el.f_prep.value, cook: el.f_cook.value,
+      servings: el.f_servings.value, bulk: el.f_bulkIngredients.value, method: el.f_methodText.value,
+      items: items.map(function(it){ return { qty: it.qty, unit: it.unit, name: it.name }; }),
+      editingIndex: editingIndex
+    };
+  }
+  function persistDraft(){
+    if (!ready) return;
+    kvSet("draftText", draftText());
+    if (mediaDirty){
+      mediaDirty = false;
+      kvSet("draftMedia", { cover: currentCoverFile, video: currentVideoFile, extra: currentExtraFiles.slice() });
+    }
+  }
+  function scheduleDraft(){ if (!ready) return; clearTimeout(draftTimer); draftTimer = setTimeout(persistDraft, 500); }
+  function markMedia(){ mediaDirty = true; scheduleDraft(); }
+
+  el.formCard.addEventListener("input", scheduleDraft);
+  el.formCard.addEventListener("change", scheduleDraft);
+  el.formCard.addEventListener("click", function(){ setTimeout(scheduleDraft, 0); });
+  el.f_name.addEventListener("input", persistDetails);
+  el.f_handle.addEventListener("input", persistDetails);
+  window.addEventListener("pagehide", function(){ if (ready){ clearTimeout(draftTimer); persistDraft(); } });
+  document.addEventListener("visibilitychange", function(){ if (document.hidden && ready){ clearTimeout(draftTimer); persistDraft(); } });
+
+  function setBackupMsg(text, isErr){ el.backupMsg.textContent = text; el.backupMsg.className = isErr ? "warnText" : "hintText"; }
+
+  function fillDraft(d, media){
+    d = d || {};
+    el.f_title.value = d.title || ""; el.f_description.value = d.description || "";
+    el.f_prep.value = normalizeTime(d.prep); el.f_cook.value = normalizeTime(d.cook);
+    el.f_servings.value = d.servings || ""; el.f_bulkIngredients.value = d.bulk || ""; el.f_methodText.value = d.method || "";
+    var list = normalizeIngredients(d.items);
+    items = list.length ? list.concat(list[list.length-1].name ? [emptyItem()] : []) : [emptyItem()];
+    renderIngredients();
+    media = media || {};
+    if (media.cover) showCoverPreview(media.cover, "Restored."); else clearCoverPreview();
+    if (media.video) showVideoPreview(media.video); else clearVideoPreview();
+    currentExtraFiles = (media.extra || []).filter(Boolean);
+    renderExtraMediaList();
+    editingIndex = (typeof d.editingIndex === "number" && d.editingIndex >= 0 && d.editingIndex < savedRecipes.length) ? d.editingIndex : null;
+    el.formHeading.textContent = editingIndex !== null ? "Editing: " + savedRecipes[editingIndex].title : "New recipe";
+  }
+
+  Promise.all([kvGet("details"), kvGet("recipes"), kvGet("draftText"), kvGet("draftMedia")]).then(function(v){
+    var restored = false;
+    if (v[0]){ el.f_name.value = v[0].name || ""; el.f_handle.value = v[0].handle || ""; restored = restored || !!(v[0].name); }
+    if (Array.isArray(v[1]) && v[1].length){ savedRecipes = v[1]; renderSaved(); restored = true; }
+    if (v[2] || v[3]){
+      fillDraft(v[2], v[3]);
+      if (v[2] && (v[2].title || v[2].method)) restored = true;
+    }
+    hideFormMsg();
+    ready = true; mediaDirty = false;
+    if (restored) setBackupMsg("Picked up where you left off: your details, " + savedRecipes.length + " saved recipe" + (savedRecipes.length === 1 ? "" : "s") + " and the unfinished one in the form.");
+  }).catch(function(){ ready = true; });
+
+  // ---------- backup file: save everything, load it back ----------
+
+  function mediaRef(zip, file, path){
+    if (!file) return null;
+    var full = "media/" + path + extFromFile(file);
+    zip.file(full, file, { binary: true, compression: "STORE" });
+    return { path: full, name: file.name || "", type: file.type || "" };
+  }
+
+  function buildBackup(){
+    var zip = new window.JSZip();
+    var d = draftText();
+    d.cover = mediaRef(zip, currentCoverFile, "draft-cover");
+    d.video = mediaRef(zip, currentVideoFile, "draft-video");
+    d.extra = currentExtraFiles.map(function(f, j){ return mediaRef(zip, f, "draft-extra-" + (j+1)); });
+    var data = {
+      format: "recipe-intake-backup", version: 1,
+      name: el.f_name.value.trim(), handle: el.f_handle.value.trim(),
+      recipes: savedRecipes.map(function(r, i){
+        var n = "recipe" + (i+1);
+        return {
+          title: r.title, description: r.description, tags: r.tags, prepTime: r.prepTime, cookTime: r.cookTime,
+          servings: r.servings, ingredients: r.ingredients, steps: r.steps,
+          cover: mediaRef(zip, r.coverImageFile, n + "-cover"),
+          video: mediaRef(zip, r.videoFile, n + "-video"),
+          extra: (r.extraFiles || []).map(function(f, j){ return mediaRef(zip, f, n + "-extra-" + (j+1)); })
+        };
+      }),
+      draft: d
+    };
+    zip.file("backup.json", JSON.stringify(data, null, 2));
+    return zip.generateAsync({ type: "blob", compression: "STORE", mimeType: "application/zip" });
+  }
+
+  var backupBuilt = null;
+  el.backupBtn.addEventListener("click", function(){
+    if (!window.JSZip){ setBackupMsg("Still loading, try again in a moment.", true); return; }
+    el.backupBtn.disabled = true; el.backupBtn.textContent = "Making backup…";
+    el.backupSaveBtn.hidden = true;
+    buildBackup().then(function(blob){
+      var who = sanitizeSegment(el.f_name.value) || "recipes";
+      backupBuilt = { blob: blob, filename: "Recipe intake backup - " + who + ".zip" };
+      el.backupBtn.disabled = false; el.backupBtn.textContent = "Make backup file";
+      el.backupSaveBtn.textContent = "Save backup (" + humanSize(blob.size) + ")";
+      el.backupSaveBtn.hidden = false;
+      setBackupMsg("Backup ready. Tap the green button to save it.");
+    }).catch(function(){
+      el.backupBtn.disabled = false; el.backupBtn.textContent = "Make backup file";
+      setBackupMsg("Couldn't make the backup on this device (probably not enough memory for the videos).", true);
+    });
+  });
+  el.backupSaveBtn.addEventListener("click", function(){
+    if (!backupBuilt) return;
+    saveBlob(backupBuilt, el.backupSaveBtn, el.backupSaveBtn.textContent,
+      "Backup saved. Use \"Load from file\" to bring it back, here or on another device.", setBackupMsg);
+  });
+
+  function normalizeTime(t){
+    if (t == null || t === "") return "";
+    var s = String(t).trim().toLowerCase();
+    for (var i = 0; i < TIMES.length; i++) if (TIMES[i] === s) return TIMES[i];
+    var mins = null, m;
+    if (/^[0-9.]+$/.test(s)) mins = parseFloat(s);
+    else if ((m = s.match(/^([0-9.]+)\s*(h|hr|hrs|hour|hours)$/))) mins = parseFloat(m[1]) * 60;
+    else if ((m = s.match(/^([0-9.]+)\s*(m|min|mins|minute|minutes)$/))) mins = parseFloat(m[1]);
+    if (mins == null || !isFinite(mins)) return "";
+    var best = "", bestDiff = Infinity;
+    TIMES.forEach(function(opt){
+      var v = parseFloat(opt) * (opt.indexOf("hr") > -1 ? 60 : 1);
+      var diff = Math.abs(v - mins);
+      if (diff < bestDiff){ bestDiff = diff; best = opt; }
+    });
+    return best;
+  }
+
+  function normalizeIngredients(list){
+    if (typeof list === "string") list = list.split(/\n+/);
+    if (!Array.isArray(list)) return [];
+    return list.map(function(it){
+      if (typeof it === "string") return parseIngredientLine(it);
+      if (!it) return null;
+      var unit = String(it.unit || "").trim().toLowerCase();
+      unit = UNIT_ALIASES[unit] || unit;
+      return cleanParsedIngredient({ qty: it.qty != null ? it.qty : (it.quantity != null ? it.quantity : it.amount), unit: unit, name: it.name || it.ingredient });
+    }).filter(function(it){ return it && it.name; });
+  }
+
+  function normalizeRecipe(raw, files){
+    var steps = Array.isArray(raw.steps) ? raw.steps.map(function(x){ return String(x || "").trim(); }).filter(Boolean)
+      : fallbackSplitSteps(String(raw.method || raw.instructions || ""));
+    var ingredients = normalizeIngredients(raw.ingredients).map(function(it){
+      return { qty: it.unit === "pinch" ? "1-2" : it.qty, unit: it.unit, name: it.name };
+    });
+    return {
+      title: String(raw.title || raw.name || "Untitled recipe").trim(),
+      name: el.f_name.value.trim(), handle: el.f_handle.value.trim(), email: "",
+      description: String(raw.description || "").trim(),
+      tags: Array.isArray(raw.tags) ? raw.tags.join(", ") : String(raw.tags || ""),
+      prepTime: normalizeTime(raw.prepTime || raw.prep), cookTime: normalizeTime(raw.cookTime || raw.cook),
+      servings: raw.servings != null ? String(raw.servings) : "",
+      coverImageFile: files.cover || null, videoFile: files.video || null, extraFiles: files.extra || [],
+      ingredients: ingredients, steps: steps
+    };
+  }
+
+  function readImport(file){
+    var isZip = /\.zip$/i.test(file.name || "") || file.type === "application/zip" || file.type === "application/x-zip-compressed";
+    if (!isZip){
+      return file.text().then(function(t){ return { data: JSON.parse(t), media: function(){ return Promise.resolve(null); } }; });
+    }
+    if (!window.JSZip) return Promise.reject(new Error("JSZip not loaded"));
+    return window.JSZip.loadAsync(file).then(function(zip){
+      var j = zip.file("backup.json");
+      if (!j) throw new Error("This zip isn't a backup from this form (no backup.json inside).");
+      return j.async("string").then(function(t){
+        return {
+          data: JSON.parse(t),
+          media: function(ref){
+            if (!ref || !ref.path || !zip.file(ref.path)) return Promise.resolve(null);
+            return zip.file(ref.path).async("blob").then(function(b){
+              var name = ref.name || ref.path.split("/").pop();
+              return makeFile(b, name, ref.type || b.type || "");
+            });
+          }
+        };
+      });
+    });
+  }
+
+  function loadFiles(media, raw){
+    return Promise.all([media(raw && raw.cover), media(raw && raw.video), Promise.all(((raw && raw.extra) || []).map(media))]).then(function(f){
+      return { cover: f[0], video: f[1], extra: f[2].filter(Boolean) };
+    });
+  }
+
+  el.importInput.addEventListener("change", function(){
+    var file = el.importInput.files && el.importInput.files[0];
+    el.importInput.value = "";
+    if (!file) return;
+    setBackupMsg("Loading " + file.name + "…");
+    readImport(file).then(function(res){
+      var data = res.data;
+      if (Array.isArray(data)) data = { recipes: data };
+      else if (data && !data.recipes && (data.title || data.ingredients)) data = { recipes: [data] };
+      if (!data || typeof data !== "object") throw new Error("The file doesn't contain recipe data.");
+      if (data.name && !el.f_name.value.trim()) el.f_name.value = String(data.name);
+      if (data.handle && !el.f_handle.value.trim()) el.f_handle.value = String(data.handle);
+      persistDetails();
+      var raws = Array.isArray(data.recipes) ? data.recipes : [];
+      return Promise.all(raws.map(function(raw){ return loadFiles(res.media, raw).then(function(files){ return normalizeRecipe(raw || {}, files); }); }))
+        .then(function(recipes){
+          var formEmpty = !el.f_title.value.trim() && !el.f_methodText.value.trim();
+          var draftP = (data.draft && formEmpty) ? loadFiles(res.media, data.draft).then(function(files){ fillDraft(data.draft, files); mediaDirty = true; persistDraft(); return true; }) : Promise.resolve(false);
+          return draftP.then(function(draftLoaded){
+            savedRecipes = savedRecipes.concat(recipes);
+            renderSaved();
+            setBackupMsg("Loaded " + recipes.length + " recipe" + (recipes.length === 1 ? "" : "s") + (draftLoaded ? " and the unfinished recipe into the form" : "") + ". Check them in Saved recipes; tap Edit, then Save recipe on any that need fixing.");
+          });
+        });
+    }).catch(function(err){
+      setBackupMsg("Couldn't load that file: " + ((err && err.message) || "unknown error"), true);
+    });
+  });
+
+  renderSaved();
+})();
+</script>
+</body>
+</html>
