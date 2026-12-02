@@ -990,26 +990,133 @@
     });
   }
 
+  // ---------- low-memory zip ----------
+  // The zip is assembled as a Blob that only *points at* the photo and video files on the phone.
+  // Videos are read once in small chunks for the checksum and never held in memory, so big videos
+  // no longer crash the iPhone tab (the old library copied everything into memory).
+
+  var CRC_TABLE = (function(){
+    var t = new Uint32Array(256);
+    for (var n = 0; n < 256; n++){ var c = n; for (var k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); t[n] = c >>> 0; }
+    return t;
+  })();
+  function readAB(b){
+    if (b.arrayBuffer) return b.arrayBuffer();
+    return new Promise(function(res, rej){ var fr = new FileReader(); fr.onload = function(){ res(fr.result); }; fr.onerror = function(){ rej(fr.error); }; fr.readAsArrayBuffer(b); });
+  }
+  function blobCrc(blob, onBytes){
+    var CH = 2 * 1024 * 1024, off = 0, crc = 0xFFFFFFFF;
+    return new Promise(function(res, rej){
+      (function next(){
+        if (off >= blob.size) return res((crc ^ 0xFFFFFFFF) >>> 0);
+        readAB(blob.slice(off, off + CH)).then(function(ab){
+          var u = new Uint8Array(ab), tb = CRC_TABLE;
+          for (var i = 0; i < u.length; i++) crc = tb[(crc ^ u[i]) & 0xff] ^ (crc >>> 8);
+          off += u.length;
+          if (onBytes) onBytes(u.length);
+          if (!u.length) return res((crc ^ 0xFFFFFFFF) >>> 0);
+          setTimeout(next, 0);
+        }, rej);
+      })();
+    });
+  }
+  function utf8(str){ return new TextEncoder().encode(str); }
+  function dosDateTime(d){
+    return {
+      time: (d.getHours() << 11) | (d.getMinutes() << 5) | Math.floor(d.getSeconds() / 2),
+      date: ((Math.max(1980, d.getFullYear()) - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()
+    };
+  }
+  // entries: [{ path, blob }]. Resolves a Blob made of small headers plus references to the original files.
+  function makeZip(entries, onProgress){
+    var total = 0;
+    entries.forEach(function(e){ total += e.blob.size; });
+    if (total > 3.9 * 1024 * 1024 * 1024 || entries.length > 65000) return Promise.reject(new Error("too_big"));
+    var done = 0, crcs = [];
+    var chain = Promise.resolve();
+    entries.forEach(function(e, i){
+      chain = chain.then(function(){
+        return blobCrc(e.blob, function(n){ done += n; if (onProgress) onProgress({ percent: total ? done / total * 100 : 100 }); })
+          .then(function(c){ crcs[i] = c; });
+      });
+    });
+    return chain.then(function(){
+      var dt = dosDateTime(new Date());
+      var parts = [], central = [], offset = 0;
+      entries.forEach(function(e, i){
+        var name = utf8(e.path), size = e.blob.size;
+        var lh = new DataView(new ArrayBuffer(30));
+        lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+        lh.setUint16(10, dt.time, true); lh.setUint16(12, dt.date, true); lh.setUint32(14, crcs[i], true);
+        lh.setUint32(18, size, true); lh.setUint32(22, size, true); lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
+        parts.push(lh.buffer, name, e.blob);
+        var ch = new DataView(new ArrayBuffer(46));
+        ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+        ch.setUint16(10, 0, true); ch.setUint16(12, dt.time, true); ch.setUint16(14, dt.date, true); ch.setUint32(16, crcs[i], true);
+        ch.setUint32(20, size, true); ch.setUint32(24, size, true); ch.setUint16(28, name.length, true);
+        ch.setUint32(42, offset, true);
+        central.push(ch.buffer, name);
+        offset += 30 + name.length + size;
+      });
+      var cdSize = 0;
+      central.forEach(function(c){ cdSize += c.byteLength; });
+      var end = new DataView(new ArrayBuffer(22));
+      end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
+      end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+      return new Blob(parts.concat(central, [end.buffer]), { type: "application/zip" });
+    });
+  }
+
+  // Reads a zip without loading it: returns lazy Blob slices for uncompressed entries.
+  function readZipEntries(blob){
+    var tailLen = Math.min(blob.size, 65557);
+    return readAB(blob.slice(blob.size - tailLen)).then(function(ab){
+      var dv = new DataView(ab), eocd = -1;
+      for (var i = ab.byteLength - 22; i >= 0; i--){ if (dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; } }
+      if (eocd < 0) throw new Error("This isn't a zip file.");
+      var count = dv.getUint16(eocd + 10, true), cdSize = dv.getUint32(eocd + 12, true), cdOff = dv.getUint32(eocd + 16, true);
+      return readAB(blob.slice(cdOff, cdOff + cdSize)).then(function(cd){
+        var d = new DataView(cd), p = 0, out = {}, dec = new TextDecoder();
+        for (var n = 0; n < count; n++){
+          if (d.getUint32(p, true) !== 0x02014b50) throw new Error("The zip file looks damaged.");
+          var nl = d.getUint16(p + 28, true), xl = d.getUint16(p + 30, true), cl = d.getUint16(p + 32, true);
+          out[dec.decode(new Uint8Array(cd, p + 46, nl))] = {
+            method: d.getUint16(p + 10, true), csize: d.getUint32(p + 20, true), lho: d.getUint32(p + 42, true)
+          };
+          p += 46 + nl + xl + cl;
+        }
+        return out;
+      });
+    }).then(function(index){
+      return {
+        names: Object.keys(index),
+        allStored: Object.keys(index).every(function(k){ return index[k].method === 0; }),
+        get: function(name){
+          var e = index[name];
+          if (!e) return Promise.resolve(null);
+          return readAB(blob.slice(e.lho, e.lho + 30)).then(function(ab){
+            var d = new DataView(ab), start = e.lho + 30 + d.getUint16(26, true) + d.getUint16(28, true);
+            return blob.slice(start, start + e.csize);
+          });
+        }
+      };
+    });
+  }
+
   function buildZip(indexes, onProgress){
-    if (!window.JSZip || !window.docx) return Promise.reject(new Error("libs"));
-    var zip = new window.JSZip();
+    if (!window.docx) return Promise.reject(new Error("libs"));
     var paths = recipePaths();
-    var jobs = [];
+    var entries = [], jobs = [];
     indexes.forEach(function(i){
-      var r = savedRecipes[i], p = paths[i];
-      var folder = zip.folder(p.path);
-      jobs.push(window.docx.Packer.toBlob(makeDoc(buildDocxForRecipe(r))).then(function(blob){
-        folder.file(p.titleFolder + ".docx", blob);
-      }));
-      // STORE (no compression): photos and videos are already compressed, and it keeps memory low on phones.
-      var opt = { binary: true, compression: "STORE" };
-      if (r.coverImageFile) folder.file("cover" + extFromFile(r.coverImageFile), r.coverImageFile, opt);
-      if (r.videoFile) folder.file("video" + extFromFile(r.videoFile), r.videoFile, opt);
-      (r.extraFiles || []).forEach(function(file, idx){ folder.file("extra-" + (idx + 1) + extFromFile(file), file, opt); });
+      var r = savedRecipes[i], p = paths[i], dir = p.path + "/";
+      var docEntry = { path: dir + p.titleFolder + ".docx", blob: null };
+      entries.push(docEntry);
+      jobs.push(window.docx.Packer.toBlob(makeDoc(buildDocxForRecipe(r))).then(function(blob){ docEntry.blob = blob; }));
+      if (r.coverImageFile) entries.push({ path: dir + "cover" + extFromFile(r.coverImageFile), blob: r.coverImageFile });
+      if (r.videoFile) entries.push({ path: dir + "video" + extFromFile(r.videoFile), blob: r.videoFile });
+      (r.extraFiles || []).forEach(function(file, idx){ entries.push({ path: dir + "extra-" + (idx + 1) + extFromFile(file), blob: file }); });
     });
-    return Promise.all(jobs).then(function(){
-      return zip.generateAsync({ type: "blob", compression: "STORE", mimeType: "application/zip" }, onProgress);
-    });
+    return Promise.all(jobs).then(function(){ return makeZip(entries, onProgress); });
   }
 
   function zipFilename(indexes){
@@ -1154,7 +1261,7 @@
     }).catch(function(){
       el.finishBtn.disabled = false;
       el.finishBtn.textContent = "1. Build zip file";
-      showExportMsg("The phone ran out of memory building one big zip (usually because of large videos). Save each recipe separately below.", true);
+      showExportMsg("Couldn't build one big zip (it may be over 4 GB). Save each recipe separately below.", true);
       if (savedRecipes.length > 1) showParts(); else showFallback();
     });
   });
@@ -1298,12 +1405,12 @@
   function mediaRef(zip, file, path){
     if (!file) return null;
     var full = "media/" + path + extFromFile(file);
-    zip.file(full, file, { binary: true, compression: "STORE" });
+    zip.push({ path: full, blob: file });
     return { path: full, name: file.name || "", type: file.type || "" };
   }
 
-  function buildBackup(){
-    var zip = new window.JSZip();
+  function buildBackup(onProgress){
+    var zip = [];
     var d = draftText();
     d.cover = mediaRef(zip, currentCoverFile, "draft-cover");
     d.video = mediaRef(zip, currentVideoFile, "draft-video");
@@ -1323,16 +1430,15 @@
       }),
       draft: d
     };
-    zip.file("backup.json", JSON.stringify(data, null, 2));
-    return zip.generateAsync({ type: "blob", compression: "STORE", mimeType: "application/zip" });
+    zip.unshift({ path: "backup.json", blob: new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }) });
+    return makeZip(zip, onProgress);
   }
 
   var backupBuilt = null;
   el.backupBtn.addEventListener("click", function(){
-    if (!window.JSZip){ setBackupMsg("Still loading, try again in a moment.", true); return; }
     el.backupBtn.disabled = true; el.backupBtn.textContent = "Making backup…";
     el.backupSaveBtn.hidden = true;
-    buildBackup().then(function(blob){
+    buildBackup(function(meta){ el.backupBtn.textContent = "Making backup… " + Math.round(meta.percent || 0) + "%"; }).then(function(blob){
       var who = sanitizeSegment(el.f_name.value) || "recipes";
       backupBuilt = { blob: blob, filename: "Recipe intake backup - " + who + ".zip" };
       el.backupBtn.disabled = false; el.backupBtn.textContent = "Make backup file";
@@ -1401,8 +1507,29 @@
   function readImport(file){
     var isZip = /\.zip$/i.test(file.name || "") || file.type === "application/zip" || file.type === "application/x-zip-compressed";
     if (!isZip){
-      return file.text().then(function(t){ return { data: JSON.parse(t), media: function(){ return Promise.resolve(null); } }; });
+      return readText(file).then(function(t){ return { data: JSON.parse(t), media: function(){ return Promise.resolve(null); } }; });
     }
+    return readZipEntries(file).then(function(z){
+      if (z.names.indexOf("backup.json") === -1) throw new Error("This zip isn't a backup from this form (no backup.json inside).");
+      if (!z.allStored) return readImportJSZip(file);
+      return z.get("backup.json").then(readText).then(function(t){
+        return {
+          data: JSON.parse(t),
+          media: function(ref){
+            if (!ref || !ref.path) return Promise.resolve(null);
+            return z.get(ref.path).then(function(b){
+              if (!b) return null;
+              return makeFile(b, ref.name || ref.path.split("/").pop(), ref.type || "");
+            });
+          }
+        };
+      });
+    });
+  }
+
+  function readText(b){ return b.text ? b.text() : readAB(b).then(function(ab){ return new TextDecoder().decode(ab); }); }
+
+  function readImportJSZip(file){
     if (!window.JSZip) return Promise.reject(new Error("JSZip not loaded"));
     return window.JSZip.loadAsync(file).then(function(zip){
       var j = zip.file("backup.json");
