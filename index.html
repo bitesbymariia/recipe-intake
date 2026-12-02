@@ -116,7 +116,7 @@
     <div class="hero-inner">
       <h1>Recipe intake</h1>
       <p class="lede">Add the write-up, a cover photo and a video for each recipe. Quantities and times come from dropdowns, so nothing goes in without an amount. Save as many recipes as you like, then build one zip with a Word document and the media for each recipe.</p>
-      <span class="badge">Unofficial copy · version 1.1 · 2 Dec 2026</span>
+      <span class="badge">Unofficial copy · version 1.2 · 2 Dec 2026</span>
     </div>
   </header>
 
@@ -1028,10 +1028,14 @@
     };
   }
   // entries: [{ path, blob }]. Resolves a Blob made of small headers plus references to the original files.
+  // Archives over 4 GB use the ZIP64 extension (read by iPhone Files, macOS, Windows and 7-Zip).
+  var ZIP64_AT = 0xFFFFFFFF;
+  function setU64(dv, pos, n){ dv.setUint32(pos, n % 4294967296, true); dv.setUint32(pos + 4, Math.floor(n / 4294967296), true); }
+  function getU64(dv, pos){ return dv.getUint32(pos, true) + dv.getUint32(pos + 4, true) * 4294967296; }
   function makeZip(entries, onProgress){
     var total = 0;
     entries.forEach(function(e){ total += e.blob.size; });
-    if (total > 3.9 * 1024 * 1024 * 1024 || entries.length > 65000) return Promise.reject(new Error("too_big"));
+    if (entries.length > 65000) return Promise.reject(new Error("too_many"));
     var done = 0, crcs = [];
     var chain = Promise.resolve();
     entries.forEach(function(e, i){
@@ -1045,44 +1049,86 @@
       var parts = [], central = [], offset = 0;
       entries.forEach(function(e, i){
         var name = utf8(e.path), size = e.blob.size;
-        var lh = new DataView(new ArrayBuffer(30));
-        lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+        var bigSize = size >= ZIP64_AT, bigOff = offset >= ZIP64_AT, z64 = bigSize || bigOff;
+        // local header: any entry that needs ZIP64 carries a ZIP64 extra with both sizes (what unzip and 7-Zip expect)
+        var lx = z64 ? 20 : 0;
+        var lh = new DataView(new ArrayBuffer(30 + lx));
+        lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, z64 ? 45 : 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
         lh.setUint16(10, dt.time, true); lh.setUint16(12, dt.date, true); lh.setUint32(14, crcs[i], true);
-        lh.setUint32(18, size, true); lh.setUint32(22, size, true); lh.setUint16(26, name.length, true); lh.setUint16(28, 0, true);
-        parts.push(lh.buffer, name, e.blob);
-        var ch = new DataView(new ArrayBuffer(46));
-        ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+        lh.setUint32(18, z64 ? 0xFFFFFFFF : size, true); lh.setUint32(22, z64 ? 0xFFFFFFFF : size, true);
+        lh.setUint16(26, name.length, true); lh.setUint16(28, lx, true);
+        if (z64){ lh.setUint16(30, 0x0001, true); lh.setUint16(32, 16, true); setU64(lh, 34, size); setU64(lh, 42, size); }
+        // the name sits between the fixed header and the extra field
+        var lhFixed = lh.buffer.slice(0, 30), lhExtra = lh.buffer.slice(30);
+        parts.push(lhFixed, name, lhExtra, e.blob);
+        // central directory entry
+        var cx = (bigSize ? 16 : 0) + (bigOff ? 8 : 0), cxLen = cx ? cx + 4 : 0;
+        var ch = new DataView(new ArrayBuffer(46 + cxLen));
+        ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, z64 ? 45 : 20, true); ch.setUint16(6, z64 ? 45 : 20, true); ch.setUint16(8, 0x0800, true);
         ch.setUint16(10, 0, true); ch.setUint16(12, dt.time, true); ch.setUint16(14, dt.date, true); ch.setUint32(16, crcs[i], true);
-        ch.setUint32(20, size, true); ch.setUint32(24, size, true); ch.setUint16(28, name.length, true);
-        ch.setUint32(42, offset, true);
-        central.push(ch.buffer, name);
-        offset += 30 + name.length + size;
+        ch.setUint32(20, bigSize ? 0xFFFFFFFF : size, true); ch.setUint32(24, bigSize ? 0xFFFFFFFF : size, true);
+        ch.setUint16(28, name.length, true); ch.setUint16(30, cxLen, true);
+        ch.setUint32(42, bigOff ? 0xFFFFFFFF : offset, true);
+        if (cxLen){
+          var q = 46;
+          ch.setUint16(q, 0x0001, true); ch.setUint16(q + 2, cx, true); q += 4;
+          if (bigSize){ setU64(ch, q, size); setU64(ch, q + 8, size); q += 16; }
+          if (bigOff){ setU64(ch, q, offset); }
+        }
+        central.push(ch.buffer.slice(0, 46), name, ch.buffer.slice(46));
+        offset += 30 + name.length + lx + size;
       });
       var cdSize = 0;
       central.forEach(function(c){ cdSize += c.byteLength; });
+      var cdOff = offset, tail = [];
+      if (cdOff >= ZIP64_AT || cdSize >= ZIP64_AT){
+        var z = new DataView(new ArrayBuffer(56));
+        z.setUint32(0, 0x06064b50, true); setU64(z, 4, 44); z.setUint16(12, 45, true); z.setUint16(14, 45, true);
+        setU64(z, 24, entries.length); setU64(z, 32, entries.length); setU64(z, 40, cdSize); setU64(z, 48, cdOff);
+        var loc = new DataView(new ArrayBuffer(20));
+        loc.setUint32(0, 0x07064b50, true); setU64(loc, 8, cdOff + cdSize); loc.setUint32(16, 1, true);
+        tail.push(z.buffer, loc.buffer);
+      }
       var end = new DataView(new ArrayBuffer(22));
       end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
-      end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
-      return new Blob(parts.concat(central, [end.buffer]), { type: "application/zip" });
+      end.setUint32(12, cdSize >= ZIP64_AT ? 0xFFFFFFFF : cdSize, true); end.setUint32(16, cdOff >= ZIP64_AT ? 0xFFFFFFFF : cdOff, true);
+      tail.push(end.buffer);
+      return new Blob(parts.concat(central, tail), { type: "application/zip" });
     });
   }
 
-  // Reads a zip without loading it: returns lazy Blob slices for uncompressed entries.
+  // Reads a zip without loading it (ZIP64 too): returns lazy Blob slices for uncompressed entries.
   function readZipEntries(blob){
-    var tailLen = Math.min(blob.size, 65557);
-    return readAB(blob.slice(blob.size - tailLen)).then(function(ab){
+    var tailLen = Math.min(blob.size, 65557 + 76);
+    var tailStart = blob.size - tailLen;
+    return readAB(blob.slice(tailStart)).then(function(ab){
       var dv = new DataView(ab), eocd = -1;
       for (var i = ab.byteLength - 22; i >= 0; i--){ if (dv.getUint32(i, true) === 0x06054b50){ eocd = i; break; } }
       if (eocd < 0) throw new Error("This isn't a zip file.");
       var count = dv.getUint16(eocd + 10, true), cdSize = dv.getUint32(eocd + 12, true), cdOff = dv.getUint32(eocd + 16, true);
+      if ((cdOff === 0xFFFFFFFF || cdSize === 0xFFFFFFFF || count === 0xFFFF) && eocd >= 20 && dv.getUint32(eocd - 20, true) === 0x07064b50){
+        var z64At = getU64(dv, eocd - 12) - tailStart;
+        if (z64At >= 0 && dv.getUint32(z64At, true) === 0x06064b50){
+          count = getU64(dv, z64At + 32); cdSize = getU64(dv, z64At + 40); cdOff = getU64(dv, z64At + 48);
+        }
+      }
       return readAB(blob.slice(cdOff, cdOff + cdSize)).then(function(cd){
         var d = new DataView(cd), p = 0, out = {}, dec = new TextDecoder();
         for (var n = 0; n < count; n++){
           if (d.getUint32(p, true) !== 0x02014b50) throw new Error("The zip file looks damaged.");
           var nl = d.getUint16(p + 28, true), xl = d.getUint16(p + 30, true), cl = d.getUint16(p + 32, true);
-          out[dec.decode(new Uint8Array(cd, p + 46, nl))] = {
-            method: d.getUint16(p + 10, true), csize: d.getUint32(p + 20, true), lho: d.getUint32(p + 42, true)
-          };
+          var csize = d.getUint32(p + 20, true), usize = d.getUint32(p + 24, true), lho = d.getUint32(p + 42, true);
+          var x = p + 46 + nl, xEnd = x + xl;
+          while (x + 4 <= xEnd){
+            var id = d.getUint16(x, true), len = d.getUint16(x + 2, true), q = x + 4;
+            if (id === 0x0001){
+              if (usize === 0xFFFFFFFF){ usize = getU64(d, q); q += 8; }
+              if (csize === 0xFFFFFFFF){ csize = getU64(d, q); q += 8; }
+              if (lho === 0xFFFFFFFF){ lho = getU64(d, q); }
+            }
+            x += 4 + len;
+          }
+          out[dec.decode(new Uint8Array(cd, p + 46, nl))] = { method: d.getUint16(p + 10, true), csize: csize, lho: lho };
           p += 46 + nl + xl + cl;
         }
         return out;
@@ -1261,7 +1307,7 @@
     }).catch(function(){
       el.finishBtn.disabled = false;
       el.finishBtn.textContent = "1. Build zip file";
-      showExportMsg("Couldn't build one big zip (it may be over 4 GB). Save each recipe separately below.", true);
+      showExportMsg("Couldn't build one big zip on this phone. Save each recipe separately below.", true);
       if (savedRecipes.length > 1) showParts(); else showFallback();
     });
   });
